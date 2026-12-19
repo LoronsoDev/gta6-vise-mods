@@ -39,7 +39,7 @@ jobs:
 
           # each mod's own version, for the title
           $vers = [ordered]@{}
-          foreach ($m in 'AutoIndicators', 'RadioVolume', 'RealisticDamage') {
+          foreach ($m in 'AutoIndicators', 'RadioVolume', 'RealisticDamage', 'ImmersiveLights') {
             $line = Select-String -Path "$m/$m.cpp" -Pattern 'kVer\[\] = "([0-9.]+)"' | Select-Object -First 1
             $vers[$m] = $line.Matches[0].Groups[1].Value
           }

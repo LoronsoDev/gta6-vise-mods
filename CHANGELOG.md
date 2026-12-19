@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0
+
+### ImmersiveLights 1.0.0 — new
+- Brake lights held while your car stands still with the engine running.
+- Emergency braking (from 50 km/h, 7 m/s² or harder) flashes the brake lights and puts the hazard
+  lights on; they go off once you drive on.
+- Hazard lights after a hard crash once the car stops — yours and the cars around you — off again
+  when it drives on.
+- Hazard lights on a broken-down car (dead engine) standing still, until it is repaired.
+- Only switches off what it switched on; mission cars are left alone.
+- `Ctrl+Shift+L` toggles it; settings in `plugins\ImmersiveLights\ImmersiveLights.ini` and in
+  VISE Menu.
+
+The other mods are unchanged.
+
 ## 1.1.0
 
 ### RealisticDamage 1.0.0 — new

@@ -20,12 +20,15 @@ pushd build
 cl %CL_COMMON% /LD ..\AutoIndicators\AutoIndicators.cpp user32.lib psapi.lib /link /OUT:AutoIndicators.asi /INCREMENTAL:NO || goto :fail
 cl %CL_COMMON% /LD ..\RadioVolume\RadioVolume.cpp user32.lib psapi.lib /link /OUT:RadioVolume.asi /INCREMENTAL:NO || goto :fail
 cl %CL_COMMON% /LD ..\RealisticDamage\RealisticDamage.cpp user32.lib psapi.lib /link /OUT:RealisticDamage.asi /INCREMENTAL:NO || goto :fail
+cl %CL_COMMON% /LD ..\ImmersiveLights\ImmersiveLights.cpp user32.lib /link /OUT:ImmersiveLights.asi /INCREMENTAL:NO || goto :fail
 cl %CL_COMMON% /I..\AutoIndicators ..\AutoIndicators\test.cpp user32.lib psapi.lib /Fe:test_autoindicators.exe || goto :fail
 cl %CL_COMMON% /I..\RadioVolume ..\RadioVolume\test.cpp user32.lib psapi.lib /Fe:test_radiovolume.exe || goto :fail
 cl %CL_COMMON% /I..\RealisticDamage ..\RealisticDamage\test.cpp user32.lib psapi.lib /Fe:test_realisticdamage.exe || goto :fail
+cl %CL_COMMON% /I..\ImmersiveLights ..\ImmersiveLights\test.cpp user32.lib /Fe:test_immersivelights.exe || goto :fail
 .\test_autoindicators.exe || goto :fail
 .\test_radiovolume.exe || goto :fail
 .\test_realisticdamage.exe || goto :fail
+.\test_immersivelights.exe || goto :fail
 popd
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0package.ps1" || exit /b 1
