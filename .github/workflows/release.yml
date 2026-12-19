@@ -1,0 +1,62 @@
+# Builds both plugins on GitHub's Windows machines with the same build.cmd used locally
+# (compile, unit tests, zips). On a "v*" tag it then publishes a GitHub release with the zips;
+# run by hand (Actions > Release > Run workflow) it only builds and keeps the zips as an artifact.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build, test and package
+        shell: cmd
+        run: call build.cmd
+
+      - name: Keep the zips (every run)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zips
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Publish the release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+
+          # the tag must match the version of at least one mod in the code
+          $vers = @{}
+          foreach ($m in 'AutoIndicators', 'RadioVolume') {
+            $line = Select-String -Path "$m/$m.cpp" -Pattern 'kVer\[\] = "([0-9.]+)"' | Select-Object -First 1
+            $vers[$m] = $line.Matches[0].Groups[1].Value
+          }
+          if ($vers.Values -notcontains $ver) {
+            throw "Tag $tag matches no mod version (AutoIndicators $($vers.AutoIndicators), RadioVolume $($vers.RadioVolume))"
+          }
+
+          # notes: this version's section of CHANGELOG.md ("## 1.1.0 ..." up to the next "## ")
+          $notes = @(); $in = $false
+          foreach ($l in Get-Content CHANGELOG.md) {
+            if ($l -match '^## ') { if ($in) { break }; $in = $l -match "^## $([regex]::Escape($ver))\b"; continue }
+            if ($in) { $notes += $l }
+          }
+          if (-not $notes) { $notes = @("See CHANGELOG.md.") }
+          $notes += ''
+          $notes += 'Install: close the game, extract a zip into the VISE folder (the one with `vise_core.dll`), start the game. See the README for details.'
+          Set-Content release-notes.md $notes -Encoding utf8
+
+          $title = "AutoIndicators $($vers.AutoIndicators) + RadioVolume $($vers.RadioVolume)"
+          gh release create $tag (Get-ChildItem dist/*.zip).FullName --title $title --notes-file release-notes.md

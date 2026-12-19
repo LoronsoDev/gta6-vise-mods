@@ -1,11 +1,17 @@
 @echo off
 rem Builds both plugins, runs the unit tests and writes the release zips to dist\.
-rem Needs Visual Studio 2022 (Build Tools is enough).
+rem Needs Visual Studio 2022 or newer with the C++ tools (Build Tools is enough, any edition).
 setlocal
 cd /d "%~dp0"
-if not defined VSCMD_VER call "%ProgramFiles(x86)%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
-if not defined VSCMD_VER call "%ProgramFiles%\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
-if not defined VSCMD_VER ( echo Visual Studio 2022 not found & exit /b 1 )
+if defined VSCMD_VER goto :have_vs
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" ( echo Visual Studio not found: vswhere.exe is missing & exit /b 1 )
+set "VSDIR="
+for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
+if not defined VSDIR ( echo Visual Studio with the C++ tools not found & exit /b 1 )
+call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
+if not defined VSCMD_VER ( echo vcvars64.bat failed & exit /b 1 )
+:have_vs
 
 if not exist build mkdir build
 set CL_COMMON=/nologo /utf-8 /O2 /std:c++20 /EHsc /MT /W4 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /I..\include

@@ -135,8 +135,12 @@ Mira `vise.log` (junto a `vise_core.dll`):
 
 ## Building from source / Compilar
 
-Needs Visual Studio 2022 (Build Tools is enough). Run `build.cmd`: it compiles both plugins,
-runs the unit tests and writes the release zips to `dist\`.
+Needs Visual Studio 2022 or newer with the C++ tools (Build Tools is enough). Run `build.cmd`:
+it compiles both plugins, runs the unit tests and writes the release zips to `dist\`.
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`): bump `kVer` in the
+plugin(s), add a `## X.Y.Z` section to `CHANGELOG.md`, then push a tag `vX.Y.Z`. GitHub builds,
+tests and publishes the release with the zips.
 
 ## License
 MIT — see [LICENSE](LICENSE). Third-party notices in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
