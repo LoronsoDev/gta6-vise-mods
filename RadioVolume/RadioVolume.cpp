@@ -222,9 +222,29 @@ void InitSettingsPath() {
     if (!GetModuleFileNameA(self, path, MAX_PATH)) return;
     char* slash = strrchr(path, '\\'); if (!slash) return;
     *(slash + 1) = 0;
+    // VISE loads plugins from shadow copies in plugins\\.vise-hot (for hot reload): the
+    // settings belong next to the real plugin, so step out of that folder
+    char hotDir[MAX_PATH] = {};
+    size_t len = strlen(path);
+    const char kHot[] = "\\.vise-hot\\";
+    if (len >= sizeof(kHot) - 1 && _stricmp(path + len - (sizeof(kHot) - 1), kHot) == 0) {
+        strcpy_s(hotDir, path);
+        path[len - (sizeof(kHot) - 2)] = 0;                // keep the backslash before ".vise-hot"
+    }
     char dir[MAX_PATH]; sprintf_s(dir, "%sRadioVolume", path);
     CreateDirectoryA(dir, nullptr);
     sprintf_s(g_iniPath, "%s\\RadioVolume.ini", dir);
+    // 1.0.0 wrote its settings into the shadow folder: move them over once
+    if (hotDir[0]) {
+        char hotIni[MAX_PATH], hotSub[MAX_PATH];
+        sprintf_s(hotSub, "%sRadioVolume", hotDir);
+        sprintf_s(hotIni, "%s\\RadioVolume.ini", hotSub);
+        if (GetFileAttributesA(g_iniPath) == INVALID_FILE_ATTRIBUTES && GetFileAttributesA(hotIni) != INVALID_FILE_ATTRIBUTES)
+            MoveFileA(hotIni, g_iniPath);
+        else if (GetFileAttributesA(hotIni) != INVALID_FILE_ATTRIBUTES)
+            DeleteFileA(hotIni);
+        RemoveDirectoryA(hotSub);                          // only when empty
+    }
 }
 
 const vise_host_api_v1* g_host = nullptr;
@@ -500,7 +520,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     info->size = sizeof(*info);
     info->abi_major = VISE_ABI_MAJOR;
     info->abi_minor = VISE_ABI_MINOR;
-    static const char kName[] = "Radio Volume", kVer[] = "1.0.0", kAuthor[] = "LoronsoDev (offsets: SpurgtFuglen, MIT)";
+    static const char kName[] = "Radio Volume", kVer[] = "1.0.1", kAuthor[] = "LoronsoDev (offsets: SpurgtFuglen, MIT)";
     info->name    = {kName, sizeof(kName) - 1};
     info->version = {kVer, sizeof(kVer) - 1};
     info->author  = {kAuthor, sizeof(kAuthor) - 1};
@@ -516,7 +536,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     static const char kUiEvt[] = "radio_volume:ui_ready";
     if (host->subscribe_event(host->ctx, {kUiEvt, sizeof(kUiEvt) - 1}, OnUiReady, nullptr, &g_uiSub) != VISE_OK)
         Log(VISE_LOG_WARN, "RadioVolume: could not listen for the game-look UI; using the plain overlay");
-    Log(VISE_LOG_INFO, "RadioVolume 1.0.0 loaded on VISE ABI %u.%u (hold Q / D-Pad Left in a vehicle, then Up/Down or Y/B)",
+    Log(VISE_LOG_INFO, "RadioVolume 1.0.1 loaded on VISE ABI %u.%u (hold Q / D-Pad Left in a vehicle, then Up/Down or Y/B)",
         host->abi_major, host->abi_minor);
     return VISE_OK;
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+### AutoIndicators 1.0.1 / RadioVolume 1.0.1
+- Fix: with VISE's hot reload the settings were written into the hidden
+  `plugins\.vise-hot` folder, so editing `plugins\<mod>\<mod>.ini` had no effect. Settings now
+  always live in `plugins\AutoIndicators\AutoIndicators.ini` and
+  `plugins\RadioVolume\RadioVolume.ini`; settings saved by 1.0.0 are moved there on first start.
+
 ## 1.0.0 — first release
 
 ### AutoIndicators 1.0.0

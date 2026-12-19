@@ -41,7 +41,8 @@ static Fake Motorway(bool rightSide, bool flagged, int rampType = kTypeRamp) {
     return f;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 1 && strcmp(argv[1], "--print-ini-path") == 0) { InitSettingsPath(); printf("%s\n", g_iniPath); return 0; }
     char why[96];
     // ---- geometry fallback (unchanged)
     P left[] = {{0,0},{0,10},{0,20},{0,30},{0,40},{-10,40},{-20,40}};

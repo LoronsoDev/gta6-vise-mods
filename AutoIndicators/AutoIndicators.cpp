@@ -487,9 +487,29 @@ void InitSettingsPath() {
     if (!GetModuleFileNameA(self, path, MAX_PATH)) return;
     char* slash = strrchr(path, '\\'); if (!slash) return;
     *(slash + 1) = 0;
+    // VISE loads plugins from shadow copies in plugins\\.vise-hot (for hot reload): the
+    // settings belong next to the real plugin, so step out of that folder
+    char hotDir[MAX_PATH] = {};
+    size_t len = strlen(path);
+    const char kHot[] = "\\.vise-hot\\";
+    if (len >= sizeof(kHot) - 1 && _stricmp(path + len - (sizeof(kHot) - 1), kHot) == 0) {
+        strcpy_s(hotDir, path);
+        path[len - (sizeof(kHot) - 2)] = 0;                // keep the backslash before ".vise-hot"
+    }
     char dir[MAX_PATH]; sprintf_s(dir, "%sAutoIndicators", path);
     CreateDirectoryA(dir, nullptr);
     sprintf_s(g_iniPath, "%s\\AutoIndicators.ini", dir);
+    // 1.0.0 wrote its settings into the shadow folder: move them over once
+    if (hotDir[0]) {
+        char hotIni[MAX_PATH], hotSub[MAX_PATH];
+        sprintf_s(hotSub, "%sAutoIndicators", hotDir);
+        sprintf_s(hotIni, "%s\\AutoIndicators.ini", hotSub);
+        if (GetFileAttributesA(g_iniPath) == INVALID_FILE_ATTRIBUTES && GetFileAttributesA(hotIni) != INVALID_FILE_ATTRIBUTES)
+            MoveFileA(hotIni, g_iniPath);
+        else if (GetFileAttributesA(hotIni) != INVALID_FILE_ATTRIBUTES)
+            DeleteFileA(hotIni);
+        RemoveDirectoryA(hotSub);                          // only when empty
+    }
 }
 
 // ------------------------------------------------------------- VISE menu --
@@ -612,7 +632,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     g_host = host;
     info->size = sizeof(*info);
     info->abi_major = VISE_ABI_MAJOR; info->abi_minor = VISE_ABI_MINOR;
-    static const char kName[] = "Auto Indicators", kVer[] = "1.0.0", kAuthor[] = "local build";
+    static const char kName[] = "Auto Indicators", kVer[] = "1.0.1", kAuthor[] = "LoronsoDev";
     info->name = {kName, sizeof(kName) - 1}; info->version = {kVer, sizeof(kVer) - 1}; info->author = {kAuthor, sizeof(kAuthor) - 1};
 
     // the hashes above were read for 1.0.2.1; refuse to run if the host's map disagrees
@@ -632,7 +652,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     InitSettingsPath();
     if (g_iniPath[0]) LoadSettings(true);
     if (host->register_script(host->ctx, Script, nullptr, &g_script) != VISE_OK) return VISE_ERR_UNAVAILABLE;
-    Log(VISE_LOG_INFO, "AutoIndicators 1.0.0 loaded (Ctrl+Shift+I toggles); using the game's junctions");
+    Log(VISE_LOG_INFO, "AutoIndicators 1.0.1 loaded (Ctrl+Shift+I toggles); using the game's junctions");
     return VISE_OK;
 }
 
