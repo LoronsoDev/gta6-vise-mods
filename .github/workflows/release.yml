@@ -1,4 +1,4 @@
-# Builds both plugins on GitHub's Windows machines with the same build.cmd used locally
+# Builds the plugins on GitHub's Windows machines with the same build.cmd used locally
 # (compile, unit tests, zips). On a "v*" tag it then publishes a GitHub release with the zips;
 # run by hand (Actions > Release > Run workflow) it only builds and keeps the zips as an artifact.
 name: Release
@@ -37,15 +37,15 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $ver = $tag.TrimStart('v')
 
-          # the tag must match the version of at least one mod in the code
-          $vers = @{}
-          foreach ($m in 'AutoIndicators', 'RadioVolume') {
+          # each mod's own version, for the title
+          $vers = [ordered]@{}
+          foreach ($m in 'AutoIndicators', 'RadioVolume', 'RealisticDamage') {
             $line = Select-String -Path "$m/$m.cpp" -Pattern 'kVer\[\] = "([0-9.]+)"' | Select-Object -First 1
             $vers[$m] = $line.Matches[0].Groups[1].Value
           }
-          if ($vers.Values -notcontains $ver) {
-            throw "Tag $tag matches no mod version (AutoIndicators $($vers.AutoIndicators), RadioVolume $($vers.RadioVolume))"
-          }
+          # the tag is the release version: it must be the newest "## X.Y.Z" in CHANGELOG.md
+          $rel = (Select-String -Path CHANGELOG.md -Pattern '^## ([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($rel -ne $ver) { throw "Tag $tag is not the newest CHANGELOG.md version ($rel)" }
 
           # notes: this version's section of CHANGELOG.md ("## 1.1.0 ..." up to the next "## ")
           $notes = @(); $in = $false
@@ -58,5 +58,5 @@ jobs:
           $notes += 'Install: close the game, extract a zip into the VISE folder (the one with `vise_core.dll`), start the game. See the README for details.'
           Set-Content release-notes.md $notes -Encoding utf8
 
-          $title = "AutoIndicators $($vers.AutoIndicators) + RadioVolume $($vers.RadioVolume)"
+          $title = "LoronsoDev GTA VI mods $ver (" + (($vers.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ", ") + ")"
           gh release create $tag (Get-ChildItem dist/*.zip).FullName --title $title --notes-file release-notes.md

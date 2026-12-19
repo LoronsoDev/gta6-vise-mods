@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+### RealisticDamage 1.0.0 — new
+- Softer bodywork: your car crumples about 2.25× and every other car around you about 3.5× as
+  much as in the base game (separate settings, 0.5–20×). Each model keeps its own stiffness.
+- Bumpers, doors and bonnets can come off; wheels can bend and break off.
+- Damaged engines keep failing: under the game's damage warning (70 %) an engine wears down while
+  it runs (slower idling, faster at speed; 7 minutes by default), hangs on for a 15 s last gasp,
+  then dies the game's way — stopped, no fire, no restart until the car is repaired.
+- Mission cars are left alone unless you turn that on.
+- `Ctrl+Shift+D` toggles it; settings in `plugins\RealisticDamage\RealisticDamage.ini` and in
+  VISE Menu.
+
+AutoIndicators and RadioVolume are unchanged (1.0.1).
+
 ## 1.0.1
 
 ### AutoIndicators 1.0.1 / RadioVolume 1.0.1

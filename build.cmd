@@ -1,5 +1,5 @@
 @echo off
-rem Builds both plugins, runs the unit tests and writes the release zips to dist\.
+rem Builds the plugins, runs the unit tests and writes the release zips to dist\.
 rem Needs Visual Studio 2022 or newer with the C++ tools (Build Tools is enough, any edition).
 setlocal
 cd /d "%~dp0"
@@ -19,10 +19,13 @@ set CL_COMMON=/nologo /utf-8 /O2 /std:c++20 /EHsc /MT /W4 /DNOMINMAX /DWIN32_LEA
 pushd build
 cl %CL_COMMON% /LD ..\AutoIndicators\AutoIndicators.cpp user32.lib psapi.lib /link /OUT:AutoIndicators.asi /INCREMENTAL:NO || goto :fail
 cl %CL_COMMON% /LD ..\RadioVolume\RadioVolume.cpp user32.lib psapi.lib /link /OUT:RadioVolume.asi /INCREMENTAL:NO || goto :fail
+cl %CL_COMMON% /LD ..\RealisticDamage\RealisticDamage.cpp user32.lib psapi.lib /link /OUT:RealisticDamage.asi /INCREMENTAL:NO || goto :fail
 cl %CL_COMMON% /I..\AutoIndicators ..\AutoIndicators\test.cpp user32.lib psapi.lib /Fe:test_autoindicators.exe || goto :fail
 cl %CL_COMMON% /I..\RadioVolume ..\RadioVolume\test.cpp user32.lib psapi.lib /Fe:test_radiovolume.exe || goto :fail
+cl %CL_COMMON% /I..\RealisticDamage ..\RealisticDamage\test.cpp user32.lib psapi.lib /Fe:test_realisticdamage.exe || goto :fail
 .\test_autoindicators.exe || goto :fail
 .\test_radiovolume.exe || goto :fail
+.\test_realisticdamage.exe || goto :fail
 popd
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0package.ps1" || exit /b 1

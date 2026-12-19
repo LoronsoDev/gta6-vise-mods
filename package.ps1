@@ -11,6 +11,11 @@ function Get-Version([string]$cpp) {
 }
 $aiVer = Get-Version (Join-Path $root 'AutoIndicators\AutoIndicators.cpp')
 $rvVer = Get-Version (Join-Path $root 'RadioVolume\RadioVolume.cpp')
+$rdVer = Get-Version (Join-Path $root 'RealisticDamage\RealisticDamage.cpp')
+# the release version: the newest "## X.Y.Z" in CHANGELOG.md
+$relLine = Select-String -Path (Join-Path $root 'CHANGELOG.md') -Pattern '^## ([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1
+if (-not $relLine) { throw "no '## X.Y.Z' section in CHANGELOG.md" }
+$relVer = $relLine.Matches[0].Groups[1].Value
 
 function New-Package([string]$name, [hashtable]$files) {
     $stage = Join-Path $root "build\stage-$name"
@@ -29,8 +34,9 @@ function New-Package([string]$name, [hashtable]$files) {
 $docs = @{ 'README.md' = 'README.md'; 'LICENSE.txt' = 'LICENSE'; 'THIRD-PARTY-NOTICES.md' = 'THIRD-PARTY-NOTICES.md'; 'CHANGELOG.md' = 'CHANGELOG.md' }
 $ai = @{ 'plugins\AutoIndicators.asi' = 'build\AutoIndicators.asi' }
 $rv = @{ 'plugins\RadioVolume.asi' = 'build\RadioVolume.asi'; 'scripts\radio_volume_ui.luau' = 'RadioVolume\radio_volume_ui.luau' }
+$rd = @{ 'plugins\RealisticDamage.asi' = 'build\RealisticDamage.asi' }
 
 New-Package "LoronsoDev-AutoIndicators-$aiVer" ($ai + $docs)
 New-Package "LoronsoDev-RadioVolume-$rvVer" ($rv + $docs)
-$bundle = if ($aiVer -eq $rvVer) { "LoronsoDev-GTA6-mods-$aiVer" } else { "LoronsoDev-GTA6-mods-AI$aiVer-RV$rvVer" }
-New-Package $bundle ($ai + $rv + $docs)
+New-Package "LoronsoDev-RealisticDamage-$rdVer" ($rd + $docs)
+New-Package "LoronsoDev-GTA6-mods-$relVer" ($ai + $rv + $rd + $docs)
