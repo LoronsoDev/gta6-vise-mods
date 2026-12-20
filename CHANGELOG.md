@@ -8,6 +8,10 @@
 - `Ctrl+Shift+L` toggles it; settings in `plugins\ImmersiveLights\ImmersiveLights.ini` and in
   VISE Menu.
 
+### RealisticDamage 1.0.1
+- Gentler default deformation: your car 2× (was 2.25×), other cars 3× (was 3.5×). Settings you
+  already saved are kept.
+
 The other mods are unchanged.
 
 ## 1.1.0

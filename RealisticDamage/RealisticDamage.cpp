@@ -51,8 +51,8 @@ namespace {
 constexpr int kPollMs     = 500;
 constexpr int kMaxCars    = 256;
 constexpr int kForgetPolls = 40;           // ~20 s without being near: forget the car
-float g_multMine       = 2.25f;             // settings: YourCarDeformation
-float g_multOthers     = 3.5f;              // settings: OtherCarsDeformation
+float g_multMine       = 2.0f;              // settings: YourCarDeformation
+float g_multOthers     = 3.0f;              // settings: OtherCarsDeformation
 bool  g_partsBreak     = true;             // settings: PartsBreakOff
 bool  g_wheelsBreak    = true;             // settings: WheelsCanBreak
 bool  g_includeMission = false;            // settings: IncludeMissionVehicles
@@ -395,8 +395,8 @@ const char kDefaultIni[] =
 "; Up to 20 for fun; past about 4 each step adds less.\r\n"
 ";   YourCarDeformation:   the car you are in\r\n"
 ";   OtherCarsDeformation: every other car around you\r\n"
-"YourCarDeformation=2.25\r\n"
-"OtherCarsDeformation=3.5\r\n"
+"YourCarDeformation=2\r\n"
+"OtherCarsDeformation=3\r\n"
 "\r\n"
 "; Bumpers, doors and bonnets can come off.\r\n"
 "PartsBreakOff=1\r\n"
@@ -441,8 +441,8 @@ void LoadSettings(bool first) {
     }
     if (!first && CompareFileTime(&fa.ftLastWriteTime, &g_iniTime) == 0) return;
     g_iniTime = fa.ftLastWriteTime;
-    g_multMine       = IniF("YourCarDeformation", 2.25f, 0.5f, 20.f);
-    g_multOthers     = IniF("OtherCarsDeformation", 3.5f, 0.5f, 20.f);
+    g_multMine       = IniF("YourCarDeformation", 2.0f, 0.5f, 20.f);
+    g_multOthers     = IniF("OtherCarsDeformation", 3.0f, 0.5f, 20.f);
     g_partsBreak     = IniF("PartsBreakOff", 1.f, 0.f, 1.f) >= 0.5f;
     g_wheelsBreak    = IniF("WheelsCanBreak", 1.f, 0.f, 1.f) >= 0.5f;
     bool mission     = IniF("IncludeMissionVehicles", 0.f, 0.f, 1.f) >= 0.5f;
@@ -621,7 +621,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     g_host = host;
     info->size = sizeof(*info);
     info->abi_major = VISE_ABI_MAJOR; info->abi_minor = VISE_ABI_MINOR;
-    static const char kName[] = "Realistic Damage", kVer[] = "1.0.0", kAuthor[] = "LoronsoDev";
+    static const char kName[] = "Realistic Damage", kVer[] = "1.0.1", kAuthor[] = "LoronsoDev";
     info->name = {kName, sizeof(kName) - 1}; info->version = {kVer, sizeof(kVer) - 1}; info->author = {kAuthor, sizeof(kAuthor) - 1};
 
     // the hashes above were read for 1.0.2.1; refuse to run if the host's map disagrees
@@ -641,7 +641,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     InitSettingsPath();
     if (g_iniPath[0]) LoadSettings(true);
     if (host->register_script(host->ctx, Script, nullptr, &g_script) != VISE_OK) return VISE_ERR_UNAVAILABLE;
-    Log(VISE_LOG_INFO, "RealisticDamage 1.0.0 loaded (Ctrl+Shift+D toggles)");
+    Log(VISE_LOG_INFO, "RealisticDamage 1.0.1 loaded (Ctrl+Shift+D toggles)");
     return VISE_OK;
 }
 

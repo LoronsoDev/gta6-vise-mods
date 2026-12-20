@@ -41,8 +41,8 @@ Four mods for GTA VI **1.0.2.1** running on a larp-based runner with **VISE**
 | Keyboard | Q | ↑ | ↓ |
 
 **RealisticDamage** — just drive (and crash). `Ctrl+Shift+D` switches it on and off.
-- **Bodywork**: your car crumples about 2.25× as much as in the base game and every other car
-  around you about 3.5× (separate settings). Each model keeps its own stiffness: a modern SUV
+- **Bodywork**: your car crumples about 2× as much as in the base game and every other car
+  around you about 3× (separate settings). Each model keeps its own stiffness: a modern SUV
   still takes a hit better than an old sedan.
 - **Parts**: bumpers, doors and bonnets can come off; wheels can bend and break off.
 - **Engine**: once a crash takes the engine under the game's damage warning (70 %), it keeps
@@ -129,8 +129,8 @@ Look in `vise.log` (next to `vise_core.dll`):
 | Teclado | Q | ↑ | ↓ |
 
 **RealisticDamage** — conduce (y choca). `Ctrl+Shift+D` lo activa y desactiva.
-- **Carrocería**: tu coche se deforma unas 2,25 veces más que en el juego base y el resto de
-  coches a tu alrededor unas 3,5 veces (ajustes separados). Cada modelo conserva su propia
+- **Carrocería**: tu coche se deforma unas 2 veces más que en el juego base y el resto de
+  coches a tu alrededor unas 3 veces (ajustes separados). Cada modelo conserva su propia
   rigidez: un SUV moderno aguanta mejor un golpe que un sedán antiguo.
 - **Piezas**: parachoques, puertas y capós se pueden caer; las ruedas se pueden doblar y soltar.
 - **Motor**: cuando un choque deja el motor por debajo del aviso de daño del juego (70 %), sigue

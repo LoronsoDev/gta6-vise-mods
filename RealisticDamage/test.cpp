@@ -37,8 +37,8 @@ int main() {
     DeleteFileA(g_iniPath);
     g_multMine = 0; g_multOthers = 0; g_partsBreak = false; g_wheelsBreak = false; g_includeMission = true;
     LoadSettings(true);
-    check("default your car x100", std::lround(g_multMine * 100), 225);
-    check("default others x100", std::lround(g_multOthers * 100), 350);
+    check("default your car x100", std::lround(g_multMine * 100), 200);
+    check("default others x100", std::lround(g_multOthers * 100), 300);
     check("default parts", g_partsBreak, 1);
     check("default wheels", g_wheelsBreak, 1);
     check("default mission", g_includeMission, 0);
@@ -46,7 +46,7 @@ int main() {
     WritePrivateProfileStringA("RealisticDamage", "OtherCarsDeformation", "99", g_iniPath);
     LoadSettings(true);
     check("others clamped x100", std::lround(g_multOthers * 100), 2000);
-    check("your car untouched x100", std::lround(g_multMine * 100), 225);
+    check("your car untouched x100", std::lround(g_multMine * 100), 200);
     DeleteFileA(g_iniPath);
 
     // the multiplier lowers the stiffness: x1 keeps the car's own value, x2 ~0.39, below 1 stiffer
