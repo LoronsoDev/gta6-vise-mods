@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1
+
+### AutoIndicators 1.0.2, RealisticDamage 1.0.2, ImmersiveLights 1.0.1
+- Fix: no longer refuses to start when a VISE setup names one of the game functions it uses differently
+  ("… is not 0x… on this build; not starting" in vise.log). The mods call those functions by
+  their id, so the name check is now only a note in the log; the game version check stays.
+
+RadioVolume is unchanged.
+
 ## 1.2.0
 
 ### ImmersiveLights 1.0.0 — new

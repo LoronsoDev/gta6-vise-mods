@@ -265,16 +265,16 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     g_host = host;
     info->size = sizeof(*info);
     info->abi_major = VISE_ABI_MAJOR; info->abi_minor = VISE_ABI_MINOR;
-    static const char kName[] = "Immersive Lights", kVer[] = "1.0.0", kAuthor[] = "LoronsoDev";
+    static const char kName[] = "Immersive Lights", kVer[] = "1.0.1", kAuthor[] = "LoronsoDev";
     info->name = {kName, sizeof(kName) - 1}; info->version = {kVer, sizeof(kVer) - 1}; info->author = {kAuthor, sizeof(kAuthor) - 1};
 
-    // the hashes above were read for 1.0.2.1; refuse to run if the host's map disagrees
+    // the hashes above were read for 1.0.2.1 and are called by hash; the names only serve this
+    // check. Some VISE setups name a native differently (or not at all): note it and go on, a
+    // native the game really lacks fails on its first call and turns the mod off cleanly
     for (Native* n : kAll) {
         uint64_t h = 0;
-        if (host->resolve_native_name(host->ctx, {n->name, strlen(n->name)}, &h) != VISE_OK || h != n->hash) {
-            Log(VISE_LOG_WARN, "ImmersiveLights: %s is not 0x%016llX on this build; not starting", n->name, (unsigned long long)n->hash);
-            return VISE_ERR_NOT_SUPPORTED;
-        }
+        if (host->resolve_native_name(host->ctx, {n->name, strlen(n->name)}, &h) != VISE_OK || h != n->hash)
+            Log(VISE_LOG_INFO, "ImmersiveLights: VISE's native map does not list %s as 0x%016llX; using the hash", n->name, (unsigned long long)n->hash);
     }
     vise_target_image_info_v1 ti{}; ti.size = sizeof(ti);
     if (host->target_image(host->ctx, &ti) == VISE_OK && ti.build.len &&
@@ -285,7 +285,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     InitSettingsPath();
     if (g_iniPath[0]) LoadSettings(true);
     if (host->register_script(host->ctx, Script, nullptr, &g_script) != VISE_OK) return VISE_ERR_UNAVAILABLE;
-    Log(VISE_LOG_INFO, "ImmersiveLights 1.0.0 loaded (Ctrl+Shift+L toggles)");
+    Log(VISE_LOG_INFO, "ImmersiveLights 1.0.1 loaded (Ctrl+Shift+L toggles)");
     return VISE_OK;
 }
 
