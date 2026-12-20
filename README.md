@@ -8,7 +8,7 @@ Four mods for GTA VI **1.0.2.1** running on a larp-based runner with **VISE**
 | **AutoIndicators** | Turn signals that follow the GPS: the indicator for the next turn, exit or fork comes on a few seconds before it and goes off once you are through. |
 | **RadioVolume** | Change the car radio volume without a menu: hold the radio-wheel button and press up / down. A volume slider is drawn under the game's radio panel, in the game's style. |
 | **RealisticDamage** | Cars crumple and break like real ones: softer bodywork (yours and every car around you), parts and wheels that come off, and a damaged engine that keeps failing until it dies. |
-| **ImmersiveLights** | Lights that react like a real car's: brake lights held while you stand still, flashing brake lights and hazards on emergency braking, hazards after a crash or a breakdown. |
+| **ImmersiveLights** | Your car keeps its brake lights on while it stands still, as a driver holds the brake at a red light. |
 
 *[Español más abajo](#español)*
 
@@ -53,14 +53,7 @@ Four mods for GTA VI **1.0.2.1** running on a larp-based runner with **VISE**
 
 **ImmersiveLights** — nothing to press. `Ctrl+Shift+L` switches it on and off.
 - **Standing still** with the engine running, your car keeps its brake lights on, as if you held
-  the brake.
-- **Emergency braking** (hard braking from 50 km/h or more) flashes the brake lights and puts the
-  hazard lights on, like a modern car. They go off once you drive on.
-- **After a hard crash**, a car that stops puts its hazard lights on — yours and the cars around
-  you. They go off once it drives on.
-- **A broken-down car** (dead engine) standing still keeps its hazard lights on until it is
-  repaired.
-- It only switches off what it switched on itself, and leaves mission cars alone.
+  the brake — like at a red light. Once you move off they are the game's again.
 
 ### Settings
 Each mod writes its settings file the first time the game starts, with comments:
@@ -70,8 +63,7 @@ Each mod writes its settings file the first time the game starts, with comments:
 - `plugins\RealisticDamage\RealisticDamage.ini` — deformation for your car and for the others,
   parts / wheels, mission cars, and the engine (threshold, minutes until it dies, wear when idling
   and at speed, last gasp).
-- `plugins\ImmersiveLights\ImmersiveLights.ini` — each light on / off, and how hard and from
-  which speed braking counts as an emergency.
+- `plugins\ImmersiveLights\ImmersiveLights.ini` — on / off.
 
 Edit and save **while the game runs**: changes apply within about 2 seconds.
 With **VISE Menu** installed, the same settings are in the menu (F4 / Insert) under
@@ -94,8 +86,8 @@ its settings folder (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\R
 - **RealisticDamage** works through the game's own functions (stiffness, part breaking, engine
   damage); the only memory it touches is a guarded read of each car's own stiffness. Switching it
   off (`Ctrl+Shift+D`) puts every car's stiffness back.
-- **ImmersiveLights** only uses the game's own light functions (indicators, brake lights) and
-  reads speed and health; it changes nothing else.
+- **ImmersiveLights** only uses the game's own brake light function and reads speed and whether
+  the engine runs; it changes nothing else.
 - Text follows the game's language. While VISE has not loaded the game's own font, words with
   letters the fallback font lacks (ä, ł, Cyrillic, CJK) show the percentage only.
 - All the mods are for **game version 1.0.2.1** only and refuse to start on anything else.
@@ -148,13 +140,8 @@ Look in `vise.log` (next to `vise_core.dll`):
 - Los coches de misión no se tocan salvo que lo actives (el coche que conduces siempre cuenta).
 
 **ImmersiveLights** — no hay que pulsar nada. `Ctrl+Shift+L` lo activa y desactiva.
-- **Parado** con el motor encendido, tu coche mantiene las luces de freno, como si pisaras el freno.
-- **Frenada de emergencia** (frenar muy fuerte desde 50 km/h o más): las luces de freno parpadean y
-  se ponen los warning, como en un coche moderno. Se apagan al seguir circulando.
-- **Tras un choque fuerte**, un coche que se queda parado pone los warning — el tuyo y los de
-  alrededor. Se apagan cuando vuelve a circular.
-- **Un coche averiado** (motor muerto) parado mantiene los warning hasta que se repare.
-- Solo apaga lo que ha encendido él, y no toca los coches de misión.
+- **Parado** con el motor encendido, tu coche mantiene las luces de freno, como si pisaras el
+  freno — como en un semáforo. Al arrancar vuelven a ser cosa del juego.
 
 ### Ajustes
 Cada mod crea su archivo de ajustes, con comentarios, la primera vez que arranca el juego:
@@ -164,8 +151,7 @@ Cada mod crea su archivo de ajustes, con comentarios, la primera vez que arranca
 - `plugins\RealisticDamage\RealisticDamage.ini` — deformación de tu coche y de los demás,
   piezas / ruedas, coches de misión y el motor (umbral, minutos hasta que muere, desgaste al ralentí
   y en marcha, último aliento).
-- `plugins\ImmersiveLights\ImmersiveLights.ini` — activar / desactivar cada luz, y desde qué
-  velocidad y con qué fuerza una frenada cuenta como emergencia.
+- `plugins\ImmersiveLights\ImmersiveLights.ini` — activar / desactivar.
 
 Edita y guarda **con el juego abierto**: se aplica en unos 2 segundos.
 Con **VISE Menu** instalado, los mismos ajustes están en el menú (F4 / Insert), en
@@ -188,8 +174,8 @@ carpeta de ajustes (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\Re
 - **RealisticDamage** funciona con las funciones del propio juego (rigidez, rotura de piezas, daño
   del motor); la única memoria que toca es una lectura protegida de la rigidez de cada coche. Al
   desactivarlo (`Ctrl+Shift+D`) cada coche recupera su rigidez.
-- **ImmersiveLights** solo usa las funciones de luces del propio juego (intermitentes, luces de
-  freno) y lee velocidad y salud; no cambia nada más.
+- **ImmersiveLights** solo usa la función de luces de freno del propio juego y lee la velocidad y
+  si el motor está en marcha; no cambia nada más.
 - El texto sigue el idioma del juego. Mientras VISE no haya cargado la tipografía del juego, las
   palabras con letras que la tipografía de reserva no tiene (ä, ł, cirílico, CJK) muestran solo el
   porcentaje.
