@@ -4,6 +4,7 @@
 //
 // Nothing to press. While your car stands still with the engine running its brake lights stay
 // on; once it moves (or the engine is off, or you get out) they are the game's again.
+// Optional (Handbrake=1): they also come on while you hold the handbrake, moving or not.
 // Settings in plugins\ImmersiveLights\ImmersiveLights.ini and in VISE Menu; Ctrl+Shift+L
 // switches it on and off.
 //
@@ -13,6 +14,8 @@
 //     so it is repeated every frame while wanted and released with false.
 //   VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING(handle16) -> bool, ENTITY::GET_ENTITY_SPEED(handle16)
 //     -> float m/s.
+//   VEHICLE::GET_PED_IN_VEHICLE_SEAT(handle16, i32 seat) -> handle16 (-1 = driver).
+//   PAD::IS_CONTROL_PRESSED(i32 pad, u32 joaat of the control's name) -> bool.
 
 #include <windows.h>
 #include <atomic>
@@ -35,11 +38,26 @@ Native N_VEH_USING   {"PED::GET_VEHICLE_PED_IS_USING",              0xE5D157829F
 Native N_SPEED       {"ENTITY::GET_ENTITY_SPEED",                   0x5ACC207E04945AEFull};
 Native N_ENG_RUN     {"VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING",     0xD33613CFE552CF8Aull};
 Native N_BRAKE_LIGHT {"VEHICLE::SET_VEHICLE_BRAKE_LIGHTS",          0x50DA6AD7E0691AF6ull};
-Native* kAll[] = {&N_PLAYER_PED, &N_VEH_USING, &N_SPEED, &N_ENG_RUN, &N_BRAKE_LIGHT};
+Native N_PED_IN_SEAT {"VEHICLE::GET_PED_IN_VEHICLE_SEAT",          0x8F49AC9944BF22DDull};
+Native N_PRESSED     {"PAD::IS_CONTROL_PRESSED",                    0x6A8DA5B50C5DE432ull};
+Native* kAll[] = {&N_PLAYER_PED, &N_VEH_USING, &N_SPEED, &N_ENG_RUN, &N_BRAKE_LIGHT, &N_PED_IN_SEAT, &N_PRESSED};
+
+// the game's id for a control: joaat of its lower-case name
+constexpr uint32_t Joaat(const char* s) {
+    uint32_t h = 0;
+    for (; *s; s++) {
+        h += (uint8_t)(*s >= 'A' && *s <= 'Z' ? *s + 32 : *s);
+        h += h << 10; h ^= h >> 6;
+    }
+    h += h << 3; h ^= h >> 11; h += h << 15;
+    return h;
+}
+constexpr uint32_t kHandbrakeControl = Joaat("INPUT_VEH_HANDBRAKE");
 
 const vise_host_api_v1* g_host = nullptr;
 vise_handle_t g_script{};
 std::atomic<bool> g_enabled{true};
+std::atomic<bool> g_handbrake{false};       // also light them while the handbrake is held
 std::atomic<bool> g_running{true};
 bool g_broken = false;
 
@@ -88,8 +106,11 @@ void BrakeLights(const Handle& h, bool on) {
 }
 
 // ------------------------------------------------------------------- logic --
-// A driver holds the brake while the car stands still with the engine running.
-bool WantsBrakeLights(float speedMs, bool engineRunning) { return engineRunning && speedMs < kStoppedMs; }
+// A driver holds the brake while the car stands still with the engine running. handbrakeHeld is
+// only ever true with the Handbrake setting on.
+bool WantsBrakeLights(float speedMs, bool engineRunning, bool handbrakeHeld) {
+    return engineRunning && (speedMs < kStoppedMs || handbrakeHeld);
+}
 
 Handle g_veh;          // the player's car
 bool g_held = false;   // we are making the brake light request for it
@@ -97,6 +118,14 @@ bool g_held = false;   // we are making the brake light request for it
 void Release() {
     if (g_veh.valid() && g_held && !g_broken) BrakeLights(g_veh, false);
     g_veh = Handle{}; g_held = false;
+}
+
+// The control says nothing about who drives: as a passenger the same button is not a handbrake.
+bool HoldsHandbrake(const Handle& ped, const Handle& veh) {
+    vise_native_ctx_v1 c;
+    if (!Call(N_PRESSED, {0, kHandbrakeControl}, c) || !(c.returns[0] & 0xFF)) return false;
+    if (!Call(N_PED_IN_SEAT, {veh.lo, veh.hi, (uint64_t)(int64_t)-1}, c)) return false;
+    return Handle{c.returns[0], c.returns[1]} == ped;
 }
 
 void PlayerFrame() {
@@ -110,8 +139,9 @@ void PlayerFrame() {
 
     float speed = Float(N_SPEED, veh, 1.f);
     bool running = Bool(N_ENG_RUN, veh);
+    bool handbrake = g_handbrake.load() && running && HoldsHandbrake(ped, veh);
     if (g_broken) return;
-    if (WantsBrakeLights(speed, running)) { BrakeLights(veh, true); g_held = true; }
+    if (WantsBrakeLights(speed, running, handbrake)) { BrakeLights(veh, true); g_held = true; }
     else if (g_held) { BrakeLights(veh, false); g_held = false; }
 }
 
@@ -134,7 +164,9 @@ const char kDefaultIni[] =
 "\r\n"
 "[ImmersiveLights]\r\n"
 "; 1 = on, 0 = off (Ctrl+Shift+L toggles in game)\r\n"
-"Enabled=1\r\n";
+"Enabled=1\r\n"
+"; 1 = the brake lights also come on while you hold the handbrake, moving or not\r\n"
+"Handbrake=0\r\n";
 
 bool IniB(const char* key, bool def) {
     char buf[64];
@@ -158,6 +190,7 @@ void LoadSettings(bool first) {
     if (!first && CompareFileTime(&fa.ftLastWriteTime, &g_iniTime) == 0) return;
     g_iniTime = fa.ftLastWriteTime;
     g_enabled = IniB("Enabled", true);
+    g_handbrake = IniB("Handbrake", false);
     SyncMenu();
 }
 
@@ -190,7 +223,7 @@ int g_menuTries = 0;
 std::atomic<bool> g_reloadNow{false};
 vise_menu_ext_handle_t g_mDummy = 0;   // rows nobody changes later (the API needs a handle out)
 const char kPage[] = "loronsodev_immersivelights";
-vise_menu_ext_handle_t g_mSub = 0, g_mEnabled = 0;
+vise_menu_ext_handle_t g_mSub = 0, g_mEnabled = 0, g_mHandbrake = 0;
 
 void IniPutI(const char* key, int v) {
     char b[32]; sprintf_s(b, "%d", v);
@@ -198,6 +231,7 @@ void IniPutI(const char* key, int v) {
     g_reloadNow = true;
 }
 void VISE_CALL OnEnabled(void*, int32_t v) { IniPutI("Enabled", v ? 1 : 0); }
+void VISE_CALL OnHandbrake(void*, int32_t v) { IniPutI("Handbrake", v ? 1 : 0); }
 
 const vise_menu_ext_v1* ResolveMenu() {
     HMODULE m = GetModuleHandleW(L"vise-menu.asi");
@@ -218,12 +252,16 @@ void TryAttachMenu() {
     m->register_header(kPage, "Lights", &g_mDummy);
     m->register_toggle(kPage, "Brake lights when stopped", "Your car standing still with the engine running keeps its brake lights on, as if you held the brake (also Ctrl+Shift+L).",
                        g_enabled ? 1 : 0, OnEnabled, nullptr, &g_mEnabled);
+    m->register_toggle(kPage, "Also with the handbrake", "The brake lights also come on while you hold the handbrake, moving or not.",
+                       g_handbrake ? 1 : 0, OnHandbrake, nullptr, &g_mHandbrake);
     g_menuOn = true;
     Log(VISE_LOG_INFO, "ImmersiveLights: submenu added to VISE Menu (Extensions & Custom Menus)");
 }
 
 void SyncMenu() {
-    if (g_menuOn && g_menu && g_mEnabled) g_menu->set_toggle_state(g_mEnabled, g_enabled ? 1 : 0);
+    if (!g_menuOn || !g_menu) return;
+    if (g_mEnabled) g_menu->set_toggle_state(g_mEnabled, g_enabled ? 1 : 0);
+    if (g_mHandbrake) g_menu->set_toggle_state(g_mHandbrake, g_handbrake ? 1 : 0);
 }
 
 void DetachMenu() {
