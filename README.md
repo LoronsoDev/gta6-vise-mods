@@ -54,6 +54,8 @@ Four mods for GTA VI **1.0.2.1** running on a larp-based runner with **VISE**
 **ImmersiveLights** — nothing to press. `Ctrl+Shift+L` switches it on and off.
 - **Standing still** with the engine running, your car keeps its brake lights on, as if you held
   the brake — like at a red light. Once you move off they are the game's again.
+- Optional, off by default: the brake lights also come on while you hold the **handbrake**, moving
+  or not (`Handbrake=1`).
 
 ### Settings
 Each mod writes its settings file the first time the game starts, with comments:
@@ -63,7 +65,7 @@ Each mod writes its settings file the first time the game starts, with comments:
 - `plugins\RealisticDamage\RealisticDamage.ini` — deformation for your car and for the others,
   parts / wheels, mission cars, and the engine (threshold, minutes until it dies, wear when idling
   and at speed, last gasp).
-- `plugins\ImmersiveLights\ImmersiveLights.ini` — on / off.
+- `plugins\ImmersiveLights\ImmersiveLights.ini` — on / off, brake lights with the handbrake.
 
 Edit and save **while the game runs**: changes apply within about 2 seconds.
 With **VISE Menu** installed, the same settings are in the menu (F4 / Insert) under
@@ -86,8 +88,9 @@ its settings folder (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\R
 - **RealisticDamage** works through the game's own functions (stiffness, part breaking, engine
   damage); the only memory it touches is a guarded read of each car's own stiffness. Switching it
   off (`Ctrl+Shift+D`) puts every car's stiffness back.
-- **ImmersiveLights** only uses the game's own brake light function and reads speed and whether
-  the engine runs; it changes nothing else.
+- **ImmersiveLights** only uses the game's own brake light function and reads speed, whether the
+  engine runs and, with that option on, whether you are driving with the handbrake held; it changes
+  nothing else.
 - Text follows the game's language. While VISE has not loaded the game's own font, words with
   letters the fallback font lacks (ä, ł, Cyrillic, CJK) show the percentage only.
 - All the mods are for **game version 1.0.2.1** only and refuse to start on anything else.
@@ -142,6 +145,8 @@ Look in `vise.log` (next to `vise_core.dll`):
 **ImmersiveLights** — no hay que pulsar nada. `Ctrl+Shift+L` lo activa y desactiva.
 - **Parado** con el motor encendido, tu coche mantiene las luces de freno, como si pisaras el
   freno — como en un semáforo. Al arrancar vuelven a ser cosa del juego.
+- Opcional, desactivado por defecto: las luces de freno también se encienden mientras mantienes el
+  **freno de mano**, en marcha o parado (`Handbrake=1`).
 
 ### Ajustes
 Cada mod crea su archivo de ajustes, con comentarios, la primera vez que arranca el juego:
@@ -151,7 +156,7 @@ Cada mod crea su archivo de ajustes, con comentarios, la primera vez que arranca
 - `plugins\RealisticDamage\RealisticDamage.ini` — deformación de tu coche y de los demás,
   piezas / ruedas, coches de misión y el motor (umbral, minutos hasta que muere, desgaste al ralentí
   y en marcha, último aliento).
-- `plugins\ImmersiveLights\ImmersiveLights.ini` — activar / desactivar.
+- `plugins\ImmersiveLights\ImmersiveLights.ini` — activar / desactivar, luces con el freno de mano.
 
 Edita y guarda **con el juego abierto**: se aplica en unos 2 segundos.
 Con **VISE Menu** instalado, los mismos ajustes están en el menú (F4 / Insert), en
@@ -174,8 +179,9 @@ carpeta de ajustes (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\Re
 - **RealisticDamage** funciona con las funciones del propio juego (rigidez, rotura de piezas, daño
   del motor); la única memoria que toca es una lectura protegida de la rigidez de cada coche. Al
   desactivarlo (`Ctrl+Shift+D`) cada coche recupera su rigidez.
-- **ImmersiveLights** solo usa la función de luces de freno del propio juego y lee la velocidad y
-  si el motor está en marcha; no cambia nada más.
+- **ImmersiveLights** solo usa la función de luces de freno del propio juego y lee la velocidad, si
+  el motor está en marcha y, con esa opción activada, si conduces con el freno de mano puesto; no
+  cambia nada más.
 - El texto sigue el idioma del juego. Mientras VISE no haya cargado la tipografía del juego, las
   palabras con letras que la tipografía de reserva no tiene (ä, ł, cirílico, CJK) muestran solo el
   porcentaje.
