@@ -79,10 +79,10 @@ its settings folder (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\R
 - **AutoIndicators only reads** game memory (the GPS route, read-only and guarded). It checks the
   data against the game's own functions on every route and falls back to the route's shape if
   anything does not match.
-- **RadioVolume writes one value**: the game's media volume (0–10), and only after reading it
+- **RadioVolume** writes the game's media volume (0–10), and only after reading it
   back as a valid volume with the radio wheel open. If the values do not look right (another game
-  version), it switches itself off and says so in `vise.log`. Volume changes made this way are not
-  saved into the game's settings.
+  version), it switches itself off and says so in `vise.log`. When the radio wheel
+  closes, the volume also goes into the game's own settings, which the game then saves.
 - **RealisticDamage** works through the game's own functions (stiffness, part breaking, engine
   damage); the only memory it touches is a guarded read of each car's own stiffness. Switching it
   off (`Ctrl+Shift+D`) puts every car's stiffness back.
@@ -167,10 +167,10 @@ carpeta de ajustes (`plugins\AutoIndicators`, `plugins\RadioVolume`, `plugins\Re
 - **AutoIndicators solo lee** memoria del juego (la ruta del GPS, en modo lectura y protegido).
   En cada ruta comprueba los datos con las funciones del propio juego y, si algo no cuadra, usa la
   forma de la ruta.
-- **RadioVolume escribe un único valor**: el volumen multimedia del juego (0–10), y solo después
+- **RadioVolume** escribe el volumen multimedia del juego (0–10), y solo después
   de leerlo y comprobar que es un volumen válido con la rueda de radio abierta. Si los valores no
-  cuadran (otra versión del juego), se desactiva y lo dice en `vise.log`. Los cambios de volumen
-  hechos así no se guardan en los ajustes del juego.
+  cuadran (otra versión del juego), se desactiva y lo dice en `vise.log`. Al cerrarse la rueda
+  de radio, el volumen pasa también a los ajustes del juego, que el juego guarda.
 - **RealisticDamage** funciona con las funciones del propio juego (rigidez, rotura de piezas, daño
   del motor); la única memoria que toca es una lectura protegida de la rigidez de cada coche. Al
   desactivarlo (`Ctrl+Shift+D`) cada coche recupera su rigidez.

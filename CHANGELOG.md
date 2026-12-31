@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### RadioVolume
+- The volume is kept for the next start: when the radio wheel closes, it is written to the game's
+  own settings and the game saves them. If they are not where expected, nothing is written and
+  vise.log says so.
+- Works in Tequila's native mode, where the game's module is `tequila.exe`.
+
 ## 1.2.1
 
 ### AutoIndicators 1.0.2, RealisticDamage 1.0.2, ImmersiveLights 1.0.1

@@ -32,6 +32,12 @@ namespace {
 constexpr uintptr_t kVolumeOffset = 0x9F15E98;
 constexpr uintptr_t kWheelOffset  = 0x9E2FF10;
 constexpr int       kVolMin = 0, kVolMax = 10;
+// The game's own settings (build 1.0.2.1). It copies them over the live volume whenever settings
+// are applied, so a change has to go in there too, or it is gone at the next start.
+constexpr uintptr_t kSettingsOffset = 0xAAD3CE0, kSettingsVtable = 0x6194CC0;
+constexpr uintptr_t kSettingsState = 0x840;              // 2 = loaded
+constexpr uintptr_t kInUseVolume = 0x88C, kMenuVolume = 0xF84;   // settings in use, and the settings menu's copy
+constexpr uintptr_t kSaveWanted = 0x2489;                // 1: the game saves its settings on its next update
 constexpr ULONGLONG kPopupMs = 1800, kFadeMs = 400;
 
 // ---------------------------------------------------------------- settings --
@@ -260,6 +266,7 @@ std::atomic<bool>      g_padMode{false};    // last modifier came from the pad
 std::atomic<ULONGLONG> g_popupAt{0};        // tick count of last change
 ULONGLONG g_lastStep = 0;
 bool g_wasStepping = false;
+bool g_unsaved = false;                     // changed since the wheel was opened
 
 // UI hand-off: scripts/radio_volume_ui.luau draws in the game's own look and
 // says so with "radio_volume:ui_ready"; while it does, our overlay stays off.
@@ -310,6 +317,29 @@ bool WriteInt(uintptr_t addr, int v) {
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
+bool ReadPtr(uintptr_t addr, uintptr_t& out) {
+    __try { out = *(volatile uintptr_t*)addr; return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+bool WriteByte(uintptr_t addr, unsigned char v) {
+    __try { *(volatile unsigned char*)addr = v; return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+// Puts the volume in the game's settings and has the game save them, as its settings menu does.
+// Writes nothing unless everything there looks as expected.
+bool SaveVolume(int vol) {
+    uintptr_t mgr = 0, obj = 0, vt = 0; int state = 0, used = 0, menu = 0;
+    if (vol < kVolMin || vol > kVolMax) return false;
+    if (!ReadPtr(g_base + kSettingsOffset, mgr) || !mgr || !ReadPtr(mgr + 8, obj) || !obj) return false;
+    if (!ReadPtr(obj, vt) || vt != g_base + kSettingsVtable) return false;
+    if (!ReadInt(obj + kSettingsState, state) || state != 2) return false;
+    if (!ReadInt(obj + kInUseVolume, used) || used < kVolMin || used > kVolMax) return false;
+    if (!ReadInt(obj + kMenuVolume, menu) || menu < kVolMin || menu > kVolMax) return false;
+    if (used == vol && menu == vol) return true;
+    return WriteInt(obj + kInUseVolume, vol) && WriteInt(obj + kMenuVolume, vol) && WriteByte(obj + kSaveWanted, 1);
+}
+
 void Disable(const char* why) {
     if (!g_disabled.exchange(true))
         Log(VISE_LOG_WARN, "RadioVolume: turned off for this session: %s", why);
@@ -324,7 +354,7 @@ uintptr_t FindLarpImage() {
     for (DWORD i = 0; i < n; i++) {
         wchar_t name[MAX_PATH];
         if (GetModuleBaseNameW(GetCurrentProcess(), mods[i], name, MAX_PATH) &&
-            _wcsnicmp(name, L"larp-image-", 11) == 0)
+            (_wcsnicmp(name, L"larp-image-", 11) == 0 || _wcsicmp(name, L"tequila.exe") == 0))   // Tequila's native mode
             return (uintptr_t)mods[i];
     }
     return 0;
@@ -438,7 +468,15 @@ void VISE_CALL OnTick(void*, double) {
     if (held) g_padMode = padHeld && !kbHeld;
     g_held = held;
     Emit(held, g_padMode.load(), vol, false);
-    if (!held) { g_wasStepping = false; return; }
+    if (!held) {
+        g_wasStepping = false;
+        if (g_unsaved) {
+            g_unsaved = false;
+            if (SaveVolume(vol)) Log(VISE_LOG_INFO, "RadioVolume: volume %d saved in the game's settings", vol);
+            else Log(VISE_LOG_WARN, "RadioVolume: volume %d not saved: the game's settings are not where expected", vol);
+        }
+        return;
+    }
 
     bool up   = (kbHeld && KeyDown(g_keyUp.code))   || (padHeld && PadDown(g_padUp.code));
     bool down = (kbHeld && KeyDown(g_keyDown.code)) || (padHeld && PadDown(g_padDown.code));
@@ -459,6 +497,7 @@ void VISE_CALL OnTick(void*, double) {
     if (!ReadState(check, w2) || w2 != 1 || check != vol) return;
     if (!WriteInt(g_base + kVolumeOffset, next)) { Disable("volume write failed"); return; }
     g_volume = next;
+    g_unsaved = true;
     Emit(true, g_padMode.load(), next, true);
 }
 
