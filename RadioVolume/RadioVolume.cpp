@@ -316,7 +316,11 @@ void Disable(const char* why) {
 }
 
 // --- game image -------------------------------------------------------------
-uintptr_t FindLarpImage() {
+// Runners name the game image differently: larp / VODKA map it as a
+// "larp-image-<hash>.dll" module, newer runners (larp-more-better 0.9, Tequila
+// native, ...) do not. VISE always knows where the game is (target_image), so
+// that is the fallback when no larp-image module shows up.
+uintptr_t FindLarpImage(uint64_t* outSize) {
     HMODULE mods[1024]; DWORD need = 0;
     if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &need)) return 0;
     DWORD n = need / sizeof(HMODULE);
@@ -324,29 +328,66 @@ uintptr_t FindLarpImage() {
     for (DWORD i = 0; i < n; i++) {
         wchar_t name[MAX_PATH];
         if (GetModuleBaseNameW(GetCurrentProcess(), mods[i], name, MAX_PATH) &&
-            _wcsnicmp(name, L"larp-image-", 11) == 0)
+            _wcsnicmp(name, L"larp-image-", 11) == 0) {
+            MODULEINFO mi{};
+            if (outSize) *outSize = GetModuleInformation(GetCurrentProcess(), mods[i], &mi, sizeof(mi)) ? mi.SizeOfImage : 0;
             return (uintptr_t)mods[i];
+        }
     }
     return 0;
 }
 
+// Ticks to keep looking for a larp-image module before taking VISE's target image.
+constexpr int kLarpWaitTries = 120;
+
+enum class BaseSource { None, Larp, Vise };
+
+// Pure choice of the game base (unit-tested): the larp-image module when there is
+// one (the upstream behaviour), else VISE's target image once the wait is over.
+BaseSource ChooseBase(uintptr_t larp, uintptr_t vise, int tries, uintptr_t& out) {
+    out = 0;
+    if (larp) { out = larp; return BaseSource::Larp; }
+    if (vise && tries >= kLarpWaitTries) { out = vise; return BaseSource::Vise; }
+    return BaseSource::None;
+}
+
+// Both offsets must lie inside the image (size 0 = unknown: the guarded reads decide).
+bool OffsetsFit(uint64_t imageSize) {
+    if (imageSize == 0) return true;
+    return kVolumeOffset + sizeof(int) <= imageSize && kWheelOffset + 1 <= imageSize;
+}
+
 bool Resolve() {
     if (g_base) return true;
-    if (g_resolveTries++ > 600) { Disable("no larp-image-* module found"); return false; }
-    uintptr_t base = FindLarpImage();
-    if (!base) return false;
+    const int tries = g_resolveTries++;
+    if (tries > 600) { Disable("game image not found (no larp-image-* module and no VISE target image)"); return false; }
 
+    uintptr_t viseBase = 0; uint64_t viseSize = 0;
     vise_target_image_info_v1 info{}; info.size = sizeof(info);
     if (g_host->target_image && g_host->target_image(g_host->ctx, &info) == VISE_OK) {
-        if (info.base_address != base)
-            Log(VISE_LOG_WARN, "RadioVolume: VISE target image 0x%llx differs from larp-image 0x%llx; using larp-image",
-                (unsigned long long)info.base_address, (unsigned long long)base);
         if (info.build.len && !(info.build.len == 7 && memcmp(info.build.data, "1.0.2.1", 7) == 0)) {
             Disable("game build is not 1.0.2.1");
             return false;
         }
+        viseBase = (uintptr_t)info.base_address;
+        viseSize = info.image_size;
+    }
+    uint64_t larpSize = 0;
+    const uintptr_t larp = FindLarpImage(&larpSize);
+
+    uintptr_t base = 0;
+    const BaseSource src = ChooseBase(larp, viseBase, tries, base);
+    if (src == BaseSource::None) return false;
+    if (src == BaseSource::Larp && viseBase && viseBase != larp)
+        Log(VISE_LOG_WARN, "RadioVolume: VISE target image 0x%llx differs from larp-image 0x%llx; using larp-image",
+            (unsigned long long)viseBase, (unsigned long long)larp);
+    if (!OffsetsFit(src == BaseSource::Larp ? larpSize : viseSize)) {
+        Disable("volume offsets lie outside the game image (another game version?)");
+        return false;
     }
     g_base = base;
+    Log(VISE_LOG_INFO, "RadioVolume: game image 0x%llx (%s)", (unsigned long long)base,
+        src == BaseSource::Larp ? "larp-image module" : "VISE target image");
     return true;
 }
 
