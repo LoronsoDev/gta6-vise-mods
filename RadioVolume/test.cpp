@@ -27,5 +27,23 @@ int main() {
     check("hold is fixed to DPadLeft", g_padHold.code, 13);
     check("hold key is fixed to Q", g_keyHold.code, 'Q');
     DeleteFileA(g_iniPath);
+
+    // game base: larp-image module first (upstream), VISE target image after the wait
+    uintptr_t b = 1;
+    check("larp-image wins", (long long)ChooseBase(0x1000, 0x2000, 0, b), (long long)BaseSource::Larp);
+    check("larp-image base", (long long)b, 0x1000);
+    check("larp-image wins after the wait too", (long long)ChooseBase(0x1000, 0x2000, kLarpWaitTries + 5, b), (long long)BaseSource::Larp);
+    check("no larp-image: wait first", (long long)ChooseBase(0, 0x2000, kLarpWaitTries - 1, b), (long long)BaseSource::None);
+    check("no larp-image: nothing chosen while waiting", (long long)b, 0);
+    check("no larp-image: VISE image after the wait", (long long)ChooseBase(0, 0x2000, kLarpWaitTries, b), (long long)BaseSource::Vise);
+    check("VISE image base", (long long)b, 0x2000);
+    check("neither: none", (long long)ChooseBase(0, 0, 10000, b), (long long)BaseSource::None);
+    // offsets against the image size (1.0.2.1 image is 0xB06D000 bytes)
+    check("offsets fit the 1.0.2.1 image", OffsetsFit(0xB06D000), 1);
+    check("unknown size: guarded reads decide", OffsetsFit(0), 1);
+    check("too small an image is refused", OffsetsFit(0x9F15E98), 0);
+    check("volume int must fit whole", OffsetsFit(0x9F15E98 + 3), 0);
+    check("volume int fits exactly", OffsetsFit(0x9F15E98 + 4), 1);
+
     printf("%s\n", fails ? "SOME FAILED" : "ALL PASSED"); return fails;
 }
